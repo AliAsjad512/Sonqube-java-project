@@ -23,6 +23,10 @@
         <sonar.coverage.jacoco.xmlReportPaths>
             ${project.build.directory}/site/jacoco/jacoco.xml
         </sonar.coverage.jacoco.xmlReportPaths>
+
+        <!-- Security overrides (Trivy findings) -->
+        <jackson-bom.version>2.21.7</jackson-bom.version>
+        <tomcat.version>10.1.59</tomcat.version>
     </properties>
 
     <dependencies>
@@ -73,15 +77,12 @@
                 <artifactId>jacoco-maven-plugin</artifactId>
                 <version>${jacoco.version}</version>
                 <executions>
-                    <!-- Attach the JaCoCo agent before the unit tests run. -->
                     <execution>
                         <id>prepare-agent</id>
                         <goals>
                             <goal>prepare-agent</goal>
                         </goals>
                     </execution>
-
-                    <!-- Generate jacoco.xml during the Maven test phase. -->
                     <execution>
                         <id>jacoco-report</id>
                         <phase>test</phase>
