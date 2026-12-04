@@ -1,4 +1,4 @@
-name: Build & Sonar
+name: Build, Sonar & Docker
 
 on:
   push:
@@ -16,10 +16,10 @@ jobs:
 
     steps:
       - name: Checkout Code
-        PASTE_CHECKOUT_LINE
+        uses: actions/checkout@v4
 
       - name: Set up JDK 21
-        PASTE_SETUP_JAVA_LINE
+        uses: actions/setup-java@v4
         with:
           java-version: '21'
           distribution: 'temurin'
@@ -29,7 +29,7 @@ jobs:
         run: mvn clean test
 
       - name: Upload SonarQube Artifacts
-        PASTE_UPLOAD_ARTIFACT_LINE
+        uses: actions/upload-artifact@v4
         with:
           name: sonar-artifacts
           path: |
@@ -45,29 +45,29 @@ jobs:
 
     steps:
       - name: Checkout Code
-        PASTE_CHECKOUT_LINE
+        uses: actions/checkout@v4
 
       - name: Set up JDK 21
-        PASTE_SETUP_JAVA_LINE
+        uses: actions/setup-java@v4
         with:
           java-version: '21'
           distribution: 'temurin'
 
       - name: Download SonarQube Artifacts
-        PASTE_DOWNLOAD_ARTIFACT_LINE
+        uses: actions/download-artifact@v4
         with:
           name: sonar-artifacts
           path: target
 
       - name: SonarQube Scan
-        PASTE_SONAR_SCAN_LINE
+        uses: sonarsource/sonarqube-scan-action@master
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
 
       - name: SonarQube Quality Gate check
         id: sonarqube-quality-gate-check
-        PASTE_SONAR_QUALITY_GATE_LINE
+        uses: sonarsource/sonarqube-quality-gate-action@master
         with:
           pollingTimeoutSec: 600
         env:
@@ -76,3 +76,33 @@ jobs:
 
       - name: "Example show SonarQube Quality Gate Status value"
         run: echo "The Quality Gate status is ${{ steps.sonarqube-quality-gate-check.outputs.quality-gate-status }}"
+
+
+  docker:
+    runs-on: ubuntu-latest
+
+    needs: sonar_analysis
+    if: github.event_name == 'push'
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build and push
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ vars.DOCKERHUB_USERNAME }}/docker-java-shack:latest
+            ${{ vars.DOCKERHUB_USERNAME }}/docker-java-shack:${{ github.sha }}
+            
