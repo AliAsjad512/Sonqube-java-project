@@ -103,7 +103,7 @@ jobs:
     name: Docker Build, Scan & Push
     runs-on: ubuntu-latest
     needs: build
-    if: github.event_name == 'push'
+    if: github.event_name != 'pull_request'
 
     env:
       IMAGE_REF: ${{ vars.DOCKERHUB_USERNAME }}/docker-project:build-${{ github.run_number }}-${{ github.run_attempt }}
